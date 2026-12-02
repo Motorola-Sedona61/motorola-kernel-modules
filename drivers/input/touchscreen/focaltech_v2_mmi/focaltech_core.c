@@ -2181,10 +2181,17 @@ static int fts_ts_probe(struct i2c_client *client, const struct i2c_device_id *i
     return 0;
 }
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0)
+static void fts_ts_remove(struct i2c_client *client)
+{
+    fts_ts_remove_entry(i2c_get_clientdata(client));
+}
+#else
 static int fts_ts_remove(struct i2c_client *client)
 {
     return fts_ts_remove_entry(i2c_get_clientdata(client));
 }
+#endif
 
 static const struct i2c_device_id fts_ts_id[] = {
     {FTS_DRIVER_NAME, 0},

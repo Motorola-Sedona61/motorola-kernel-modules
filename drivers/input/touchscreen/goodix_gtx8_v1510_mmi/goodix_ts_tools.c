@@ -608,7 +608,7 @@ static struct goodix_ext_module_funcs goodix_tools_module_funcs = {
  *
  * return: 0 success, else failed
  */
-int __init goodix_tools_init(void)
+int goodix_tools_init(void)
 {
 	int ret;
 
@@ -637,7 +637,7 @@ int __init goodix_tools_init(void)
 	return ret;
 }
 
-void __exit goodix_tools_exit(void)
+void goodix_tools_exit(void)
 {
 	misc_deregister(&goodix_tools_miscdev);
 	kfree(goodix_tools_dev);

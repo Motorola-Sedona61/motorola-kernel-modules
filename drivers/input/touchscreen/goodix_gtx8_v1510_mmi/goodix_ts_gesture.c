@@ -426,7 +426,7 @@ static struct goodix_ext_module_funcs gsx_gesture_funcs = {
 	.before_suspend = gsx_gesture_before_suspend
 };
 
-int __init goodix_gsx_gesture_init(void)
+int goodix_gsx_gesture_init(void)
 {
 	/* initialize core_data->ts_dev->gesture_cmd */
 	int result;
@@ -448,7 +448,7 @@ int __init goodix_gsx_gesture_init(void)
 	return result;
 }
 
-void __exit goodix_gsx_gesture_exit(void)
+void goodix_gsx_gesture_exit(void)
 {
 	int i, ret;
 	ts_info("gesture module exit");

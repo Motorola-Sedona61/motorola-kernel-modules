@@ -13,6 +13,7 @@
 #include <linux/interrupt.h>
 #include <linux/irq.h>
 #include <linux/module.h>
+#include <linux/version.h>
 #include <linux/of.h>
 #include <linux/of_gpio.h>
 #include <linux/regmap.h>
@@ -352,7 +353,11 @@ static int wl2866d_i2c_probe(struct i2c_client *client,
 	return ret;
 }
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0)
+static void wl2866d_i2c_remove(struct i2c_client *client)
+#else
 static int wl2866d_i2c_remove(struct i2c_client *client)
+#endif
 {
 	struct wl2866d *chip = i2c_get_clientdata(client);
 	struct gpio_desc *desc;
@@ -363,7 +368,9 @@ static int wl2866d_i2c_remove(struct i2c_client *client)
 		ret = gpiod_direction_output_raw(desc, GPIOF_INIT_LOW);
 	}
 
+#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 1, 0)
 	return ret;
+#endif
 }
 
 static void wl2866d_i2c_shutdown(struct i2c_client *client)

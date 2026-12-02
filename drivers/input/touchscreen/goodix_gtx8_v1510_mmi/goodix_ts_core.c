@@ -49,10 +49,10 @@ int goodix_fw_update_init(struct goodix_ts_core *core_data);
 void goodix_fw_update_uninit(void);
 extern int goodix_ts_mmi_dev_register(struct platform_device *ts_device);
 extern void goodix_ts_mmi_dev_unregister(struct platform_device *ts_device);
-extern int __init goodix_gsx_gesture_init(void);
-extern void __exit goodix_gsx_gesture_exit(void);
-extern int __init goodix_tools_init(void);
-extern void __exit goodix_tools_exit(void);
+extern int goodix_gsx_gesture_init(void);
+extern void goodix_gsx_gesture_exit(void);
+extern int goodix_tools_init(void);
+extern void goodix_tools_exit(void);
 
 struct goodix_module goodix_modules;
 
@@ -912,11 +912,17 @@ static void goodix_ts_sysfs_exit(struct goodix_ts_core *core_data)
 	sysfs_remove_group(&core_data->pdev->dev.kobj, &sysfs_group);
 }
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 17, 0)
+#define goodix_pde_data(inode) pde_data(inode)
+#else
+#define goodix_pde_data(inode) PDE_DATA(inode)
+#endif
+
 /* proc node */
 static ssize_t goodix_lockdown_info_read(struct file *file, char __user *buf,
 			size_t count, loff_t *pos)
 {
-	struct goodix_ts_core *cd = PDE_DATA(file_inode(file));
+	struct goodix_ts_core *cd = goodix_pde_data(file_inode(file));
 	int cnt;
 #define TP_INFO_MAX_LENGTH 50
 	u8 temp_buf[TP_INFO_MAX_LENGTH];
@@ -934,16 +940,23 @@ static ssize_t goodix_lockdown_info_read(struct file *file, char __user *buf,
 	return simple_read_from_buffer(buf, count, pos, temp_buf, strlen(temp_buf));
 }
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 6, 0)
+static const struct proc_ops goodix_lockdown_info_ops = {
+	.proc_read = goodix_lockdown_info_read,
+	.proc_open = simple_open,
+};
+#else
 static const struct file_operations goodix_lockdown_info_ops = {
 	.read = goodix_lockdown_info_read,
 	.open  = simple_open,
 	.owner = THIS_MODULE,
 };
+#endif
 
 static ssize_t goodix_fw_version_info_read(struct file *file, char __user *buf,
 			size_t count, loff_t *pos)
 {
-	struct goodix_ts_core *cd = PDE_DATA(file_inode(file));
+	struct goodix_ts_core *cd = goodix_pde_data(file_inode(file));
 	struct goodix_ts_version fw_ver;
 	u8 temp_buf[100] = {0};
 	int ret;
@@ -960,16 +973,23 @@ static ssize_t goodix_fw_version_info_read(struct file *file, char __user *buf,
 	return simple_read_from_buffer(buf, count, pos, temp_buf, strlen(temp_buf));
 }
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 6, 0)
+static const struct proc_ops goodix_fw_version_info_ops = {
+	.proc_read = goodix_fw_version_info_read,
+	.proc_open = simple_open,
+};
+#else
 static const struct file_operations goodix_fw_version_info_ops = {
 	.read = goodix_fw_version_info_read,
 	.open  = simple_open,
 	.owner = THIS_MODULE,
 };
+#endif
 
 static ssize_t gtp_selftest_read(struct file *file, char __user *buf,
 			size_t count, loff_t *pos)
 {
-	struct goodix_ts_core *cd = PDE_DATA(file_inode(file));
+	struct goodix_ts_core *cd = goodix_pde_data(file_inode(file));
 	struct device *dev = &cd->pdev->dev;
 	struct ts_rawdata_info *info;
 	int ret;
@@ -993,16 +1013,23 @@ static ssize_t gtp_selftest_read(struct file *file, char __user *buf,
 	return ret;
 }
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 6, 0)
+static const struct proc_ops gtp_selftest_ops = {
+	.proc_read = gtp_selftest_read,
+	.proc_open = simple_open,
+};
+#else
 static const struct file_operations gtp_selftest_ops = {
 	.read = gtp_selftest_read,
 	.open  = simple_open,
 	.owner = THIS_MODULE,
 };
+#endif
 
 static ssize_t gtp_gesture_read(struct file *file, char __user *buf,
 			size_t count, loff_t *pos)
 {
-	struct goodix_ts_core *cd = PDE_DATA(file_inode(file));
+	struct goodix_ts_core *cd = goodix_pde_data(file_inode(file));
 	u8 temp_buf[10] = {0};
 
 	snprintf(temp_buf, 10, "%d\n", cd->gesture_enable);
@@ -1013,7 +1040,7 @@ static ssize_t gtp_gesture_read(struct file *file, char __user *buf,
 static ssize_t gtp_gesture_write(struct file *file, const char __user *buf,
 			size_t count, loff_t *pos)
 {
-	struct goodix_ts_core *cd = PDE_DATA(file_inode(file));
+	struct goodix_ts_core *cd = goodix_pde_data(file_inode(file));
 	char temp_buf[5] = {0};
 	long temp_val;
 
@@ -1037,12 +1064,20 @@ static ssize_t gtp_gesture_write(struct file *file, const char __user *buf,
 	return count;
 }
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 6, 0)
+static const struct proc_ops gtp_gesture_ops = {
+	.proc_read = gtp_gesture_read,
+	.proc_write = gtp_gesture_write,
+	.proc_open = simple_open,
+};
+#else
 static const struct file_operations gtp_gesture_ops = {
 	.read = gtp_gesture_read,
 	.write = gtp_gesture_write,
 	.open  = simple_open,
 	.owner = THIS_MODULE,
 };
+#endif
 
 static int rawdata_proc_show(struct seq_file *m, void *v)
 {
@@ -1094,9 +1129,17 @@ exit:
 
 static int goodix_rawdata_info_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, rawdata_proc_show, PDE_DATA(inode));
+	return single_open(file, rawdata_proc_show, goodix_pde_data(inode));
 }
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 6, 0)
+static const struct proc_ops goodix_rawdata_info_ops = {
+	.proc_open = goodix_rawdata_info_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_release = single_release,
+};
+#else
 static const struct file_operations goodix_rawdata_info_ops = {
 	.open = goodix_rawdata_info_open,
 	.read = seq_read,
@@ -1104,6 +1147,7 @@ static const struct file_operations goodix_rawdata_info_ops = {
 	.release = single_release,
 	.owner = THIS_MODULE,
 };
+#endif
 
 static int goodix_ts_procfs_init(struct goodix_ts_core *core_data)
 {

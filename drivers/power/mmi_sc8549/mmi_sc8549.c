@@ -18,6 +18,7 @@
 #include <linux/init.h>
 #include <linux/interrupt.h>
 #include <linux/module.h>
+#include <linux/version.h>
 #include <linux/power_supply.h>
 #include <linux/slab.h>
 #include <linux/kernel.h>
@@ -1444,8 +1445,13 @@ static int sc8549_iio_read_raw(struct iio_dev *indio_dev,
 	return IIO_VAL_INT;
 }
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 17, 0)
+static int sc8549_iio_fwnode_xlate(struct iio_dev *indio_dev,
+				const struct fwnode_reference_args *iiospec)
+#else
 static int sc8549_iio_of_xlate(struct iio_dev *indio_dev,
 				const struct of_phandle_args *iiospec)
+#endif
 {
 	struct sc8549 *chip = iio_priv(indio_dev);
 	struct iio_chan_spec *iio_chan = chip->iio_chan;
@@ -1462,7 +1468,11 @@ static int sc8549_iio_of_xlate(struct iio_dev *indio_dev,
 static const struct iio_info sc8549_iio_info = {
 	.read_raw	= sc8549_iio_read_raw,
 	.write_raw	= sc8549_iio_write_raw,
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 17, 0)
+	.fwnode_xlate	= sc8549_iio_fwnode_xlate,
+#else
 	.of_xlate	= sc8549_iio_of_xlate,
+#endif
 };
 
 static int sc8549_init_iio_psy(struct sc8549 *chip)
@@ -1667,7 +1677,11 @@ static int sc8549_resume(struct device *dev)
 
 	return 0;
 }
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0)
+static void sc8549_charger_remove(struct i2c_client *client)
+#else
 static int sc8549_charger_remove(struct i2c_client *client)
+#endif
 {
 	struct sc8549 *sc = i2c_get_clientdata(client);
 
@@ -1682,7 +1696,9 @@ static int sc8549_charger_remove(struct i2c_client *client)
 #endif
 	sysfs_remove_group(&sc->dev->kobj, &sc8549_attr_group);
 
+#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 1, 0)
 	return 0;
+#endif
 }
 
 static void sc8549_charger_shutdown(struct i2c_client *client)
